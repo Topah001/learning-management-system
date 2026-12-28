@@ -11,8 +11,8 @@
     clearTimeout(notify.timer); notify.timer = setTimeout(() => el.classList.remove('visible'), 2500);
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(progress)); }
-    catch { notify('Browser storage unavailable; progress may not persist.'); }
+    try { localStorage.setItem(KEY, JSON.stringify(progress)); return true; }
+    catch { notify('Browser storage unavailable; progress may not persist.'); return false; }
   }
   function renderCatalog() {
     document.querySelector('#course-summary').textContent = `${courses.length} short courses`;
@@ -42,22 +42,22 @@
     document.querySelectorAll('.lesson-link').forEach((button) => button.classList.toggle('selected', button.dataset.lesson === id));
     const done = (progress.completedLessons[course.id] || []).includes(id);
     area.innerHTML = `<p class="eyebrow">LESSON ${course.lessons.indexOf(lesson) + 1} OF ${course.lessons.length}</p><h3>${safe(lesson.title)}</h3><p class="lesson-text">${safe(lesson.text)}</p><aside class="tip">✦ &nbsp; Take your time. Revisit any lesson whenever you need a refresher.</aside><button id="complete" class="complete" ${done ? 'disabled' : ''}>${done ? 'Lesson completed ✓' : 'Mark as complete'}　→</button>`;
-    area.querySelector('#complete').addEventListener('click', () => { progress = OpenStudy.markLesson(progress, course.id, lesson.id); save(); renderCatalog(); renderCourse(); notify('Lesson marked complete. Nice work!'); });
+    area.querySelector('#complete').addEventListener('click', () => { progress = OpenStudy.markLesson(progress, course.id, lesson.id); const saved = save(); renderCatalog(); renderCourse(); if (saved) notify('Lesson marked complete. Nice work!'); });
   }
   function renderQuiz(course) {
     const area = document.querySelector('#lesson-content');
     document.querySelectorAll('.lesson-link').forEach((button) => button.classList.toggle('selected', button.hasAttribute('data-quiz')));
     const previous = progress.quizScores[course.id];
-    area.innerHTML = `<p class="eyebrow">A QUICK CHECK-IN</p><h3>Put it into practice</h3><p class="lesson-text">Choose one answer for each question, then see how you did.</p>${previous ? `<p class="previous">Last score: <strong>${previous.percent}%</strong> (${previous.correct}/${previous.total})</p>` : ''}<form id="quiz-form">${course.quiz.map((q, i) => `<fieldset><legend>${i + 1}. ${safe(q.question)}</legend>${q.options.map((option, n) => `<label><input type="radio" name="q${i}" value="${n}" required> ${safe(option)}</label>`).join('')}</fieldset>`).join('')}<button class="complete">Check my answers　→</button><p id="quiz-result" aria-live="polite"></p></form>`;
+    area.innerHTML = `<p class="eyebrow">A QUICK CHECK-IN</p><h3>Put it into practice</h3><p class="lesson-text">Choose one answer for each question, then see how you did.</p>${previous ? `<p class="previous">Last score: <strong>${previous.percent}%</strong> (${previous.correct}/${previous.total})</p>` : ''}<form id="quiz-form" class="quiz-form">${course.quiz.map((q, i) => `<fieldset><legend>${i + 1}. ${safe(q.question)}</legend>${q.options.map((option, n) => `<label><input type="radio" name="q${i}" value="${n}" required> ${safe(option)}</label>`).join('')}</fieldset>`).join('')}<button class="complete">Check my answers　→</button><p id="quiz-result" aria-live="polite"></p></form>`;
     area.querySelector('#quiz-form').addEventListener('submit', (event) => {
       event.preventDefault();
       const answers = course.quiz.map((_, i) => new FormData(event.currentTarget).get(`q${i}`));
       const result = OpenStudy.scoreQuiz(course.quiz, answers);
       progress = { ...progress, quizScores: { ...progress.quizScores, [course.id]: result } };
-      save(); renderCatalog();
+      const saved = save(); renderCatalog();
       area.querySelector('#quiz-result').textContent = `You got ${result.correct} of ${result.total} correct (${result.percent}%). ${result.percent === 100 ? 'Excellent work!' : 'Review a lesson and try again whenever you like.'}`;
       document.querySelector('[data-quiz] span').textContent = '✓';
-      notify('Your quiz score has been saved.');
+      if (saved) notify('Your quiz score has been saved.');
     });
   }
   document.querySelector('#course-list').addEventListener('click', (event) => {
