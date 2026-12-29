@@ -701,7 +701,7 @@ ${intro}
     if (mode) root.dataset.theme = mode;
     else delete root.dataset.theme;
     const button = document.querySelector('[data-action="theme"]');
-    if (button) button.setAttribute('aria-pressed', String(currentDark()));
+    if (button) button.textContent = currentDark() ? 'Light mode' : 'Dark mode';
   }
 
   function initTheme() {
